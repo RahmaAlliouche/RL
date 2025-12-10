@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>DDoS RL Auto-Response</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+        th { background-color: #f2f2f2; }
+        .action { font-weight: bold; color: green; }
+    </style>
+</head>
+<body>
+    <h1>DDoS RL Auto-Response Dashboard</h1>
+
+    <h3>Send Traffic Sample:</h3>
+    <form id="trafficForm">
+        Features (comma-separated 10 numbers):<br>
+        <input type="text" id="features" size="50" value="100,200,150,1,0.5,10,5,5000,0.05,1"><br><br>
+        Label (1=DDoS,0=Normal): <input type="number" id="label" value="1" min="0" max="1"><br><br>
+        <button type="submit">Send</button>
+    </form>
+
+    <h3>Prediction Result:</h3>
+    <table id="resultTable">
+        <tr>
+            <th>Action</th>
+            <th>Reward</th>
+            <th>Terminated</th>
+        </tr>
+    </table>
+
+    <script>
+        const form = document.getElementById('trafficForm');
+        const table = document.getElementById('resultTable');
+
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const features = document.getElementById('features').value.split(',').map(Number);
+            const label = parseInt(document.getElementById('label').value);
+
+            fetch('/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ features: features, label: label })
+            })
+            .then(response => response.json())
+            .then(data => {
+                const action_map = ["Do nothing", "Alert Admin", "Rate-limit", "Block IP"];
+                const row = table.insertRow();
+                row.insertCell(0).innerHTML = `<span class="action">${action_map[data.action]}</span>`;
+                row.insertCell(1).innerText = data.reward;
+                row.insertCell(2).innerText = data.terminated;
+            })
+            .catch(err => console.error(err));
+        });
+    </script>
+</body>
+</html>
